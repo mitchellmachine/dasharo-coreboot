@@ -1,0 +1,55 @@
+# SPDX-FileCopyrightText: 2026 3mdeb <contact@3mdeb.com>
+#
+# SPDX-License-Identifier: Apache-2.0
+
+when:
+  - event: [push, manual]
+
+clone:
+  git:
+    image: woodpeckerci/plugin-git
+    settings:
+      recursive: false
+      partial: false
+      tags: true
+
+steps:
+  - name: upstream-status
+    image: git.3mdeb.com/dasharo/coreboot-build-ci:latest
+    pull: true
+    depends_on: []
+    environment:
+      GITEA_TOKEN:
+        from_secret: GITEA_BUILDER_TOKEN_REPO_READ
+    commands:
+      - task --taskfile .ci/Taskfile.yml ci:check CHECK=upstream-status
+
+  - name: lint-stable
+    image: git.3mdeb.com/dasharo/coreboot-build-ci:latest
+    pull: true
+    depends_on: []
+    commands:
+      - task --taskfile .ci/Taskfile.yml ci:check CHECK=lint-stable
+
+  - name: lint-extended
+    image: git.3mdeb.com/dasharo/coreboot-build-ci:latest
+    pull: true
+    depends_on: []
+    commands:
+      - task --taskfile .ci/Taskfile.yml ci:check CHECK=lint-extended
+
+  - name: capsule-lint
+    image: git.3mdeb.com/dasharo/coreboot-build-ci:latest
+    pull: true
+    depends_on: []
+    commands:
+      - task --taskfile .ci/Taskfile.yml ci:check CHECK=capsule-lint
+
+  - name: defconfigs
+    image: git.3mdeb.com/dasharo/coreboot-build-ci:latest
+    pull: true
+    depends_on: [upstream-status, lint-stable, lint-extended, capsule-lint]
+    when:
+      - status: [success, failure]
+    commands:
+      - task --taskfile .ci/Taskfile.yml ci:check CHECK=defconfigs

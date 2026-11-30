@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+
+#ifndef SECURITY_INTEL_TXT_GETSEC_H_
+#define SECURITY_INTEL_TXT_GETSEC_H_
+
+#include <types.h>
+
+void enable_getsec_or_reset(void);
+
+bool getsec_parameter(uint32_t *version_mask,
+		      uint32_t *version_numbers_supported,
+		      uint32_t *max_size_acm_area,
+		      uint32_t *memory_type_mask,
+		      uint32_t *senter_function_disable,
+		      uint32_t *txt_feature_flags);
+
+bool getsec_capabilities(uint32_t *eax);
+
+void getsec_enteraccs(const uint32_t esi,
+		      const uint32_t acm_base,
+		      const uint32_t acm_size);
+
+/*
+ * Runs the ACM functions that reset the platform: SCLEAN and CLEAR_SECRETS.
+ * Tears down CAR, as INVD is mandatory before entering the ACM for those
+ * functions. Does not return.
+ */
+void getsec_enteraccs_car_teardown(const uint32_t esi,
+				   const uint32_t acm_base,
+				   const uint32_t acm_size);
+
+#endif /* SECURITY_INTEL_TXT_REGISTER_H_ */

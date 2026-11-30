@@ -1,0 +1,54 @@
+## SPDX-License-Identifier: GPL-2.0-only
+
+config DRIVERS_MC146818
+	bool
+	default y if ARCH_X86
+	depends on PC80_SYSTEM
+
+config USE_PC_CMOS_ALTCENTURY
+	bool "Use legacy-BIOS alt-century byte in CMOS"
+	default y if !USE_OPTION_TABLE
+	depends on DRIVERS_MC146818
+	help
+	  May be useful for legacy OSes that assume its presence.
+
+config PC_CMOS_BASE_PORT_BANK0
+	hex
+	default 0x70
+
+config PC_CMOS_BASE_PORT_BANK1
+	hex
+	default 0x72
+
+config RESET_OPTIONS_ON_CMOS_CLEAR
+	bool "Reset firmware settings when the CMOS is cleared"
+	depends on DRIVERS_MC146818
+	depends on DRIVERS_EFI_VARIABLE_STORE
+	depends on SMMSTORE_V2
+	help
+	  Treat a loss of the CMOS contents, e.g. because the coin cell was
+	  removed, as a request to restore the default firmware settings.
+
+	  The option region is erased so that the payload repopulates it with
+	  its defaults, and until that has happened every option read falls
+	  back to its compiled-in default. Because the readers are guarded and
+	  not just the storage, this also covers the options consumed before
+	  ramstage, so a setting that prevents the platform from booting can be
+	  recovered by removing and reinserting the coin cell.
+
+	  Say n if the platform has no reliable indication that the RTC well
+	  lost power, as the settings would then be discarded on every boot.
+
+config RESET_OPTIONS_IN_PAYLOAD
+	bool
+	default y if PAYLOAD_EDK2
+	depends on RESET_OPTIONS_ON_CMOS_CLEAR
+	help
+	  The payload performs the settings reset itself, which lets it keep
+	  the setup password and the Secure Boot configuration. coreboot only
+	  reports that the CMOS contents were lost, through the coreboot table.
+	  Without this, coreboot erases the whole option store and every stored
+	  setting is lost.
+
+	  The payload must understand the cmos_was_cleared field of
+	  lb_boot_info, otherwise the settings are not reset at all.

@@ -1,0 +1,543 @@
+if PAYLOAD_EDK2 && DASHARO
+
+config EDK2_REPOSITORY
+	default "https://github.com/Dasharo/edk2"
+
+config EDK2_TAG_OR_REV
+	default "0cacb9d1f4fdedfdcd940baefb230b54a19970cf"
+
+if EDK2_USE_EDK2_PLATFORMS
+
+config EDK2_PLATFORMS_REPOSITORY
+	default "https://github.com/Dasharo/edk2-platforms"
+
+config EDK2_PLATFORMS_TAG_OR_REV
+	default "f9db60385ceb5a36831cbb1f8174ad287c48f41d"
+
+endif
+
+config EDK2_SYSTEM76_EC_LOGGING
+	bool "Enable edk2 logging to System76 EC"
+	default n
+	depends on EC_SYSTEM76_EC || EC_DASHARO_EC
+	help
+	  Select this option if you want to enable edk2 logging to S76 EC.
+
+config EDK2_SKIP_PS2_DETECT
+	bool "Skip PS/2 keyboard detection check"
+	depends on EDK2_PS2_SUPPORT
+	default n
+	help
+	  Skips checking for the PS/2 keyboard presence and assumes the PS/2
+	  keyboard is connected. Useful for laptops, where PS/2 keyboard is
+	  always connected, to save a precious second or two of boot time.
+
+config EDK2_SECURE_BOOT_DEFAULT_ENABLE
+	bool "Set Secure Boot state to enabled by default"
+	default y
+	depends on EDK2_SECURE_BOOT_SUPPORT
+	help
+	  Sets the UEFI Secure Boot state to enabled by default.
+
+config EDK2_SATA_PASSWORD
+	bool "Enable TianoCore SATA disk password"
+	default n
+	help
+	  Enable SATA disk password suupport in the TianoCore payload.
+
+config EDK2_OPAL_PASSWORD
+	bool "Enable TianoCore TCG OPAL password"
+	default n
+	help
+	  Enables TCG OPAL disk password in the TianoCore Payload.
+
+config EDK2_SETUP_PASSWORD
+	bool "Enable Setup Menu password"
+	default n
+	help
+	  Enables setup menu password in the TianoCore Payload.
+
+config EDK2_PERFORMANCE_MEASUREMENT_ENABLE
+	bool "Enable firmware performance measurement"
+	default n
+	help
+	  Enables firmware performance measurement in the TianoCore Payload.
+	  The measurements will be exposed to OS via FPDT ACPI table. Should be
+	  used in conjunction with EDK2_CPU_TIMER_LIB to match the coreboot
+	  measurement made with TSC. If EDK2_CPU_TIMER_LIB cannot be enabled on
+	  the platform, the counters wil be mismatched and the performance will
+	  not be properly reported by OS.
+
+# DasharoModulePkg specific options
+
+config EDK2_DASHARO_SYSTEM_FEATURES
+	bool "Enable Dasharo System Features menu in EDK2"
+	default n
+	help
+	  Enables Dasharo System Features submenu in the EDK2 setup menu.
+
+if EDK2_DASHARO_SYSTEM_FEATURES
+
+config EDK2_DASHARO_SECURITY_OPTIONS
+	bool "Enable EDK2 Dasharo Security Options Menu"
+	default n
+	help
+	  Enables the security configuration submenu in Dasharo System Features.
+
+config EDK2_SHOW_CAMERA_OPTION
+	bool "Show Camera option in Dasharo Security Options Menu"
+	depends on EDK2_DASHARO_SECURITY_OPTIONS
+	help
+	  Shows the Camera option in Dasharo Security Options submenu in
+	  Dasharo System Features menu.
+
+config EDK2_SHOW_WIFI_BT_OPTION
+	bool "Show WiFi/BT option in Dasharo Security Options Menu"
+	depends on EDK2_DASHARO_SECURITY_OPTIONS
+	help
+	  Shows the WiFi/BT option in Dasharo Security Options submenu in
+	  Dasharo System Features menu.
+
+config EDK2_DASHARO_SMM_BWP_DEFAULT_ENABLE
+	bool "Enable SMM BIOS write protection by default"
+	depends on EDK2_DASHARO_SECURITY_OPTIONS && BOOTMEDIA_SMM_BWP
+	default n
+	help
+	  Makes the boot media only writable in SMM by default in coreboot and
+	  EDK2 UEFI Payload. The setting can still be changed in the Dasharo
+	  Security Options menu.
+
+config EDK2_DASHARO_IOMMU_DEFAULT_ENABLE
+	bool "Enable IOMMU DMA protection and IOMMU handoff by default"
+	depends on EDK2_DASHARO_SECURITY_OPTIONS && ENABLE_EARLY_DMA_PROTECTION
+	default n
+	help
+	  Enables the IOMMU DMA protection option and keeps the IOMMU enabled
+	  when handing off control to the OS by default in coreboot and EDK2
+	  UEFI Payload. The settings can still be changed in the Dasharo
+	  Security Options menu.
+
+config EDK2_DASHARO_INTEL_ME_OPTIONS
+	bool "Enable EDK2 Dasharo ME Configuration Menu"
+	default n
+	help
+	  Enables the Intel ME configuration submenu in Dasharo System Features.
+
+config EDK2_DASHARO_INTEL_ME_CBNT_STATUS
+	bool "Enable CBnT status on the Intel ME configuration page"
+	depends on INTEL_CBNT_SUPPORT && EDK2_DASHARO_INTEL_ME_OPTIONS
+	default n
+	help
+	  Enables printing of CBnT related registers on the Intel Management Engine
+	  status page in Dasharo System Features
+
+config EDK2_DASHARO_USB_CONFIG
+	bool "Enable EDK2 Dasharo USB Configuration Menu"
+	default n
+	help
+	  Enables the EDK2 USB stack configuration submenu in Dasharo System Features.
+
+config EDK2_DASHARO_USB_STACK_OPTION
+	bool "Show USB stack option in Dasharo USB Configuration Menu"
+	default y
+	depends on EDK2_DASHARO_USB_CONFIG
+	help
+	  Shows the option to disable the whole USB stack. When hidden, the USB
+	  stack is always enabled, regardless of a previously saved setting,
+	  while the USB mass storage option remains available.
+
+config EDK2_DASHARO_NETWORK_CONFIG
+	bool "Enable EDK2 Dasharo Network Stack Configuration Menu"
+	default n
+	help
+	  Enables the EDK2 network stack configuration submenu in Dasharo System Features.
+
+config EDK2_DASHARO_CHIPSET_CONFIG
+	bool "Enable EDK2 Dasharo Chipset Configuration Menu"
+	default n
+	help
+	  Enables the EDK2 chipset configuration submenu in Dasharo System Features menu.
+
+config EDK2_DASHARO_OC_WDT_SHOW
+	bool "Enable watchdog configuration options"
+	depends on EDK2_DASHARO_CHIPSET_CONFIG
+	default y if SOC_INTEL_COMMON_OC_WDT_ENABLE
+	default n
+	help
+	  Enable watchdog-related options in the Dasharo Chipset Configuration
+	  submenu.
+
+config EDK2_DASHARO_POWER_CONFIG
+	bool "Enable EDK2 Dasharo Power Configuration Menu"
+	default n
+	help
+	  Enables the EDK2 power configuration submenu in Dasharo System Features menu.
+
+config EDK2_SLEEP_TYPE_OPTION
+	bool "Show Sleep Type option in Dasharo Power Configuration Menu"
+	default n
+	depends on EDK2_DASHARO_POWER_CONFIG
+	help
+	  Shows the Sleep Type option in EDK2 power configuration submenu in
+	  Dasharo System Features menu.
+
+config EDK2_FAN_CURVE_OPTION
+	bool "Show Fan Curve option in Dasharo Power Configuration Menu"
+	depends on EDK2_DASHARO_POWER_CONFIG
+	default n
+	help
+	  Shows the Fan Curve option in EDK2 power configuration submenu in
+	  Dasharo System Features menu.
+
+config EDK2_FAN_OFF_CURVE_OPTION
+	bool "Show Fan Off option in the Fan Curve option list"
+	depends on EDK2_FAN_CURVE_OPTION
+	default n
+	help
+	  Shows the Fan Off option when selecting Fan Curve in EDK2 power
+	  configuration submenu in Dasharo System Features menu.
+
+config EDK2_BATTERY_CONFIG_OPTION
+	bool "Show Battery Threshold options in Dasharo Power Configuration Menu"
+	default n
+	depends on EDK2_DASHARO_POWER_CONFIG
+	help
+	  Enables battery threshold options in the EDK2 power management
+	  configuration submenu.
+
+config EDK2_CPU_THROTTLING_THRESHOLD_OPTION
+	bool "Display CPU throttling threshold option"
+	default n
+	depends on EDK2_DASHARO_POWER_CONFIG
+	help
+	  Enables setting a custom CPU throttling threshold temperature
+
+config EDK2_CPU_THROTTLING_THRESHOLD_DEFAULT
+	int "CPU throttling threshold default value"
+	depends on EDK2_CPU_THROTTLING_THRESHOLD_OPTION
+	default 20
+	range 0 63
+	help
+	  Board-specific CPU throttling threshold temperature default value
+
+config EDK2_USB_PORT_POWER_OPTION
+	bool "Show USB Port Power option in Dasharo Power Configuration Menu"
+	default n
+	depends on EDK2_DASHARO_POWER_CONFIG
+	help
+	  Shows the USB Port Power option in EDK2 power configuration submenu in
+	  Dasharo System Features menu.
+
+config EDK2_DGPU_POWER_OPTION
+	bool "Show DGPU power option in Dasharo Power Configuration Menu"
+	default n
+	depends on EDK2_DASHARO_POWER_CONFIG
+	depends on !EDK2_DISABLE_OPTION_ROMS
+	help
+	  Shows the DGPU power option in EDK2 power configuration submenu in
+	  Dasharo System Features menu.
+
+config EDK2_RENDER_STANDBY_OPTION
+	bool "Show Render Standby option in Dasharo Power Configuration Menu"
+	default n
+	depends on EDK2_DASHARO_POWER_CONFIG
+	depends on SOC_INTEL_METEORLAKE
+	help
+	  Shows the Render Standby option in EDK2 power configuration submenu in Dasharo System Features menu.
+
+config EDK2_DASHARO_PCI_CONFIG
+	bool "Enable EDK2 Dasharo PCI/PCIe Configuration Menu"
+	default n
+	help
+	  Enables the EDK2 PCI/PCIe configuration submenu in Dasharo System Features menu.
+
+config EDK2_PCIE_BIFURCATION_OPTION
+	bool "Show PCIe bifurcation in Dasharo PCI/PCIe Configuration Menu"
+	depends on EDK2_DASHARO_SYSTEM_FEATURES
+	depends on SOC_INTEL_CSE_MAINBOARD_DESCRIPTOR_UPDATE
+	default n
+	help
+	  Shows the PCIe bifurcation option (1x4 / 2x2) in EDK2 PCI/PCIe
+	  configuration submenu in Dasharo System Features menu. It does not
+	  need EDK2_DASHARO_PCI_CONFIG, which adds the other PCI options.
+	  The mainboard applies it by patching the flash descriptor soft
+	  straps, so the option is hidden when the descriptor is not
+	  writeable.
+
+config EDK2_DASHARO_MEMORY_CONFIG
+	bool "Enable EDK2 Dasharo Memory Configuration Menu"
+	default n
+	help
+	  Enables the EDK2 Memory configuration submenu in Dasharo System Features menu.
+
+config EDK2_DASHARO_SPD_PROFILE_OPTION
+	bool "Show Memory SPD profile in Dasharo Memory Configuration Menu"
+	depends on EDK2_DASHARO_MEMORY_CONFIG
+	default n
+	help
+	  Shows the Memory SPD profile option in EDK2 Memory configuration
+	  submenu in Dasharo System Features menu.
+
+config EDK2_DASHARO_IBECC_OPTION
+	bool "Show In-band ECC in Dasharo Memory Configuration Menu"
+	depends on EDK2_DASHARO_MEMORY_CONFIG
+	default n
+	help
+	  Shows the In-band ECC option in EDK2 Memory configuration submenu in
+	  Dasharo System Features menu.
+
+config EDK2_DASHARO_NETWORK_BOOT_DEFAULT_ENABLE
+	bool "Enable EDK2 network boot option by default"
+	default n
+	help
+	  Enables the network boot option in EDK2 by default.
+
+config EDK2_DASHARO_SERIAL_REDIRECTION_DEFAULT_ENABLE
+	bool "Enable serial console redirection by default"
+	depends on EDK2_SERIAL_SUPPORT
+	default n
+	help
+	  Enable serial port output in edk2 by default. Serial output limits
+	  the performance of edk2's FrontPage.
+
+config EDK2_HAVE_2ND_UART
+	bool "Have second serial port for console redirection"
+	depends on EDK2_SERIAL_SUPPORT
+	depends on DRIVERS_UART_8250IO
+	default n
+	help
+	  Enable support for two serial ports in edk2.
+
+config EDK2_DASHARO_SERIAL_REDIRECTION2_DEFAULT_ENABLE
+	bool "Enable second serial port console redirection by default"
+	depends on EDK2_SERIAL_SUPPORT
+	depends on EDK2_HAVE_2ND_UART
+	default n
+	help
+	  Enable serial port output on second UART in edk2 by default. Serial
+	  output limits the performance of edk2's FrontPage.
+
+config EDK2_DASHARO_CPU_CONFIG
+	bool "Enable EDK2 Dasharo CPU Configuration Menu"
+	default n
+	help
+	  Enables the EDK2 CPU configuration submenu in Dasharo System Features menu.
+
+config EDK2_CORE_DISABLE_OPTION
+	bool "Show CPU core disabling option in Dasharo CPU Configuration Menu"
+	depends on EDK2_DASHARO_CPU_CONFIG
+	help
+	  Shows the CPU core disabling option in EDK2 CPU configuration submenu in
+	  Dasharo System Features menu.
+
+config EDK2_HYPERTHREADING_OPTION
+	bool "Show CPU Hyper-Threading option in Dasharo CPU Configuration Menu"
+	depends on EDK2_DASHARO_CPU_CONFIG
+	default n
+	help
+	  Shows the CPU Hyper-Threading option in EDK2 CPU configuration submenu in
+	  Dasharo System Features menu.
+
+endif
+
+config EDK2_BOOT_MENU_KEY
+	hex "TianoCore boot menu key"
+	default 0x0016
+	help
+	  Select the TianoCore payload boot menu key:
+	  UP         0x0001
+	  DOWN       0x0002
+	  RIGHT      0x0003
+	  LEFT       0x0004
+	  HOME       0x0005
+	  END        0x0006
+	  INSERT     0x0007
+	  DELETE     0x0008
+	  F1         0x000B
+	  F2         0x000C
+	  F3         0x000D
+	  F4         0x000E
+	  F5         0x000F
+	  F6         0x0010
+	  F7         0x0011
+	  F8         0x0012
+	  F9         0x0013
+	  F10        0x0014
+	  F11        0x0015
+	  F12        0x0016
+	  ESC        0x0017
+
+config EDK2_SETUP_MENU_KEY
+	hex "TianoCore setup menu key"
+	default 0x0017
+	help
+	  Select the TianoCore payload setup menu key:
+	  UP         0x0001
+	  DOWN       0x0002
+	  RIGHT      0x0003
+	  LEFT       0x0004
+	  HOME       0x0005
+	  END        0x0006
+	  INSERT     0x0007
+	  DELETE     0x0008
+	  F1         0x000B
+	  F2         0x000C
+	  F3         0x000D
+	  F4         0x000E
+	  F5         0x000F
+	  F6         0x0010
+	  F7         0x0011
+	  F8         0x0012
+	  F9         0x0013
+	  F10        0x0014
+	  F11        0x0015
+	  F12        0x0016
+	  ESC        0x0017
+
+config EDK2_DISABLE_MTRR_PROGRAMMING
+	bool "Disable MTRR programming in EDK2 Payload"
+	default y
+	help
+	  Disables MTRRs programming in the TianoCore Payload.
+
+config EDK2_ENABLE_BATTERY_CHECK
+	bool "Enable battery level check"
+	default n
+	help
+	  Enables the battery level check in the UEFI Payload. If the battery
+	  level is too low, a pop up will appear with appropriate warning and
+	  prevent booting, which could cause disk data corruption.
+
+config EDK2_DISABLE_OPTION_ROMS
+	bool "Disable OptionROM loading by default"
+	default n
+	help
+	  Disables OptionROM loading and execution in UEFI Payload. By default
+	  all PCI OptionROMs are loaded and executed.
+
+config EDK2_PRINT_SOL_STRINGS
+	bool "Print Sign Of Life string on boot"
+	default n
+	help
+	  Prints the BIOS and, if available, the EC version on the screen
+	  during boot prompt in UEFI Payload.
+
+config EDK2_RAM_DISK_ENABLE
+	bool "Enable RAM Disk support"
+	default n
+	help
+	  Enable support for RAM Disks in EDK2 UEFIPayload.
+
+config EDK2_LAN_ROM_DRIVER
+	string "Optional LAN ROM driver file"
+	help
+	  Integrates LAN ROM driver in TianoCore Payload. Takes an EFI driver
+	  as input.
+
+config EDK2_CREATE_PREINSTALLED_BOOT_OPTIONS
+	bool "Create boot entries for pre-installed OSes"
+	default n
+	help
+	  Tell UEFIPaylaod to scan available EFI System Partitions and create
+	  boot options from the bootloader binaries found on the disks.
+
+config EDK2_USE_UEFIVAR_BACKED_TPM_PPI
+	bool "Use UEFI variable-backed TPM PPI"
+	default n
+	depends on !EDK2_DISABLE_TPM
+	select TPM_PPI_UEFIVAR_BACKED
+	help
+	  Tell UEFIPayload to use TPM PPI buffer in UEFI variables. Workaround
+	  for platform-specific issues causing the RAM to not be preserved
+	  across reboots.
+
+	  If unsure, say N.
+
+config EDK2_ENABLE_FAST_BOOT_FEATURE
+	bool "Enable fast boot feature in EDK2 Payload"
+	default n
+	help
+	  Enables fast boot option in the TianoCore Payload.
+
+config EDK2_ENABLE_QUIET_BOOT_FEATURE
+	bool "Enable quiet boot feature in EDK2 Payload"
+	default n
+	help
+	  Enables quiet boot option in the TianoCore Payload.
+
+config EDK2_FUM_AUTO_IPXE_BOOT
+	bool "Launch the auto-update sequence in Firmware Update Mode"
+	depends on DASHARO_FIRMWARE_UPDATE_MODE
+	default y
+	help
+	  By default FUM results in automatic booting into DTS via iPXE, the
+	  alternative provides a way to disable all flash locks on the next boot
+	  but otherwise boot the platform as usual.
+
+config EDK2_CAPSULES_V2
+	bool "Capsule Update v2 features"
+	default n
+	depends on DRIVERS_EFI_UPDATE_CAPSULES
+	help
+	  Enables capsule-specific functionality added during the second round of
+	  implementing it.
+
+config EDK2_CAPSULES_V2_TRANSITION
+	bool "Capsules Update: transitioning from v1 to v2"
+	default n
+	depends on EDK2_CAPSULES_V2
+	help
+	  Indicates that this is the first time EDK2_CAPSULES_V2 is enabled for a
+	  release of a board which has been using capsules before.  This enables
+	  compatibility between this and prior releases when it comes to building
+	  capsules.
+
+config EDK2_CAPSULES_ROOT
+	string "Location of an optional capsule root key file"
+	# This location was hard-coded in Makefile, but it's now used by the main
+	# build system.  The file is created while building release firmware.
+	default "payloads/external/edk2/CapsuleRootKey.inc"
+	depends on EDK2_CAPSULES_V2
+	help
+	  Points to a file that, if exists, provides a root key used to validate
+	  capsules.  The format is the same as of
+	  BaseTools/Source/Python/Pkcs7Sign/TestRoot.cer.gFmpDevicePkgTokenSpaceGuid.PcdFmpDevicePkcs7CertBufferXdr.inc
+	  That's also the key which is used by default, when this option doesn't
+	  name an existing file.  An empty value indicates that no key should be
+	  added (i.e., there are no trusted root keys).
+
+config EDK2_CAPSULE_DOES_NOT_SURVIVE_RESET
+	bool "Capsules do not survive reset"
+	default n
+	depends on DRIVERS_EFI_UPDATE_CAPSULES
+	help
+	  Select this option if your platform does not retain memory contents
+	  after resets and capsule are lost. The option will select the
+	  Capsule on Disk option to enable at least one working Capsule Update
+	  method. Note that the Capsule Updates produced for platforms that
+	  select this option, must not set CAPSULE_FLAGS_PERSIST_ACROSS_RESET
+	  in the Capsule flags field.
+
+config EDK2_IPMI
+	bool "Enable IPMI KCS transport in edk2"
+	select EDK2_USE_EDK2_PLATFORMS
+	default n
+	help
+	  Adds the GenericIpmi DXE driver from the edk2-platforms
+	  IpmiFeaturePkg, which produces the IPMI transport protocol on the
+	  KCS interface at BMC_KCS_BASE.
+
+config EDK2_GIGABYTE_BMC_SYSINFO
+	bool
+	depends on IPMI_GIGABYTE_SMBIOS_OEM
+	select EDK2_IPMI
+	default y
+	help
+	  At ReadyToBoot, adds SMBIOS OEM records describing SATA/NVMe disks
+	  and NICs and sends the SMBIOS tables plus disk/NIC/CPU data to the
+	  BMC using Gigabyte's OEM IPMI commands and the ASPEED P2A bridge, as
+	  the vendor BIOS does. This fills in the host BIOS, disk and NIC
+	  information in the BMC web interface and Redfish on boards like
+	  the Gigabyte MZ33-AR1.
+
+endif

@@ -1,0 +1,25 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+{
+  "lang": "en-US",
+  "tag-id": "231b1f39-28c2-596a-a33e-3d2d6570888f",
+  "tag-version": 0,
+  "software-name": "Intel SINIT ACM",
+  "software-version": "<software_version>",
+  "version-scheme": "alphanumeric",
+  "software-meta": [
+    {
+      "product-family": "<acm_product_family>",
+      "colloquial-version": "<colloquial_version>",
+      "summary": "Intel TXT SINIT Authenticated Code Module"
+    }
+  ],
+  "entity": [
+    {
+      "entity-name": "coreboot",
+      "reg-id": "coreboot.org",
+      "role": [
+        "tagCreator"
+      ]
+    }
+  ]
+}

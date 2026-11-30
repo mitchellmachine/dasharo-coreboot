@@ -1,0 +1,195 @@
+/* SPDX-License-Identifier: GPL-2.0-only */
+
+#include <bootblock_common.h>
+#include <device/pnp_ops.h>
+#include <mainboard/gpio.h>
+#include <dasharo/options.h>
+
+// nuvoton_pnp_enter_conf_state
+static void pnp_enter_conf_state(pnp_devfn_t dev)
+{
+	u16 port = dev >> 8;
+	outb(0x87, port);
+	outb(0x87, port);
+}
+
+// nuvoton_pnp_exit_conf_state
+static void pnp_exit_conf_state(pnp_devfn_t dev)
+{
+	u16 port = dev >> 8;
+	outb(0xaa, port);
+}
+
+static void superio_init(void)
+{
+	//TODO: use superio driver?
+	pnp_devfn_t dev = PNP_DEV(0x2E, 0x00);
+
+	printk(BIOS_DEBUG, "SIO: Entering config mode\n");
+	pnp_enter_conf_state(dev);
+
+	printk(BIOS_DEBUG, "SIO: Configuring global registers\n");
+	//TODO: document these
+	pnp_write_config(dev, 0x1A, 0x88); // Default is 0x03
+	pnp_write_config(dev, 0x1B, 0x00); // Default is 0x03
+	pnp_write_config(dev, 0x1D, 0x08); // Default is 0x00
+	pnp_write_config(dev, 0x2C, 0x03); // Default is 0x0F
+	pnp_write_config(dev, 0x2F, 0xE4); // Default is 0x74
+
+	printk(BIOS_DEBUG, "SIO: Configuring GPIO (LDN7)\n");
+	dev = PNP_DEV(0x2E, 0x07);
+	pnp_set_logical_device(dev);
+	// Enable GPIO 0, 5, and 6
+	pnp_write_config(dev, 0x30, 0x61); // Default is 0x00
+	// Set GPIO 00-06 as output, 07 as input
+	pnp_write_config(dev, 0xE0, 0x80); // Default is 0xFF
+	// Set GPIO 00-02 and 04-05 high
+	pnp_write_config(dev, 0xE1, 0x37); // Default is 0x00
+	// Set GPIO 53-54 as output, 50-52 and 55-57 as input
+	pnp_write_config(dev, 0xF8, 0xE7); // Default is 0xFF
+	// Set GPIO 53-53 high
+	pnp_write_config(dev, 0xF9, 0x18); // Default is 0x00
+
+	printk(BIOS_DEBUG, "SIO: Configuring GPIO (LDN8)\n");
+	dev = PNP_DEV(0x2E, 0x08);
+	pnp_set_logical_device(dev);
+	// Disable WDT1
+	pnp_write_config(dev, 0x30, 0x00); // Default is 0x01
+	// GPIO0 multi-function select, set GPIO0 as SUSLED
+	pnp_write_config(dev, 0xE0, 0x01); // Default is 0x00
+	pnp_write_config(dev, 0xE9, 0x00); // Default is 0xFF TODO?
+	pnp_write_config(dev, 0xEA, 0x00); // Default is 0xFF TODO?
+
+	printk(BIOS_DEBUG, "SIO: Configuring GPIO (LDN9)\n");
+	dev = PNP_DEV(0x2E, 0x09);
+	pnp_set_logical_device(dev);
+	// Enable GPIO 8 and 9
+	pnp_write_config(dev, 0x30, 0x03); // Default is 0x00
+	// GPIO 80-86 set as input, 87 as output
+	pnp_write_config(dev, 0xF0, 0x7F); // Default is 0xFF
+	// GPIO 87 set high
+	pnp_write_config(dev, 0xF1, 0x80); // Default is 0xFF
+
+	printk(BIOS_DEBUG, "SIO: Configuring ACPI (LDNA)\n");
+	dev = PNP_DEV(0x2E, 0x0A);
+	pnp_set_logical_device(dev);
+	// User-defined resume state after power loss
+	pnp_write_config(dev, 0xE4, 0x60); // Default is 0x00
+
+	// Set the user-defined resume state based on the Dasharo option
+	u8 cre6 = pnp_read_config(dev, 0xE6);
+	if (dasharo_get_power_on_after_fail()) {
+		cre6 &= ~(1 << 4);
+	} else {
+		cre6 |= (1 << 4);
+	}
+	pnp_write_config(dev, 0xE6, cre6);
+
+	printk(BIOS_DEBUG, "SIO: Configuring hardware monitor (LDNB)\n");
+	dev = PNP_DEV(0x2E, 0x0B);
+	pnp_set_logical_device(dev);
+	// Enable hardware monitor
+	pnp_write_config(dev, 0x30, 0x01); // Default is 0x00
+	// Set address base to 0x290
+	pnp_write_config(dev, 0x60, 0x02);
+	pnp_write_config(dev, 0x61, 0x90);
+
+	printk(BIOS_DEBUG, "SIO: Configuring GPIO (LDNF)\n");
+	dev = PNP_DEV(0x2E, 0x0F);
+	pnp_set_logical_device(dev);
+	// Set GPIO 00, 01, and 07 as open drain, and 2-6 as push-pull
+	pnp_write_config(dev, 0xE0, 0x83); // Default is 0xFF
+	// Set GPIO 52-57 as open drain, and 50-51 as push-pull
+	pnp_write_config(dev, 0xE5, 0xFC); // Default is 0xFF
+	// Set GPIO 60-62 and 65-67 as open drain, and 63-64 as push-pull
+	pnp_write_config(dev, 0xE6, 0xE7); // Default is 0xFF
+	// Set GPIO 80-86 as open drain, and 87 as push-pull
+	pnp_write_config(dev, 0xE8, 0x7F); // Default is 0xFF
+
+	printk(BIOS_DEBUG, "SIO: Configuring fading LED (LDN15)\n");
+	dev = PNP_DEV(0x2E, 0x15);
+	pnp_set_logical_device(dev);
+	// Configure fading LED (divide by 4, frequency 1 Khz, off)
+	pnp_write_config(dev, 0xE5, 0x42);
+
+	printk(BIOS_DEBUG, "SIO: Configuring deep sleep (LDN16)\n");
+	dev = PNP_DEV(0x2E, 0x16);
+	pnp_set_logical_device(dev);
+	// Set deep sleep delay time to 0s
+	pnp_write_config(dev, 0xE2, 0x00);
+
+	printk(BIOS_DEBUG, "SIO: Exiting config mode\n");
+	pnp_exit_conf_state(dev);
+}
+
+static void hm_write(uint8_t reg, uint8_t value)
+{
+	outb(reg, 0x295);
+	outb(value, 0x296);
+}
+
+static void hm_init(uint8_t fan_curve)
+{
+	// --- Generic setup ---
+	// Bank 2: PECI settings
+	hm_write(0x4E, 0x82);
+	hm_write(0x00, 0x85);  // Enable PECI 3.0
+	hm_write(0x02, 0x10);  // Enable PECI agent 30
+	hm_write(0x04, 110);   // Tbase0 = 110C
+
+	// Bank 3: PECI agent mode
+	hm_write(0x4E, 0x83);
+	hm_write(0x90, 0x01);  // Enable PECI agent 0
+
+	// Bank 1: Smart FAN IV setup
+	hm_write(0x4E, 0x81);
+
+	// CPUFAN: Enable Smart Fan IV mode
+	hm_write(0x23, 0x40);  // Mode select: Smart FAN IV
+
+	// Set PECI agent 0 as CPUFAN temperature source
+	hm_write(0x20, 0x0C);  // Source = PECI agent 0
+
+	// Set fan ramp timings
+	hm_write(0x24, 10); // Step up = 1s
+	hm_write(0x25, 5);  // Step down = 0.5s
+
+	// Set critical temperature
+	hm_write(0x2A, 105); // Trip point to force 100% duty
+
+	// --- Curve-specific thresholds ---
+	switch (fan_curve) {
+	case FAN_CURVE_OPTION_OFF:
+		// Fan off curve (only reacts at critical temp)
+		hm_write(0x70, 90); hm_write(0x74, 0x00); // T1
+		hm_write(0x71, 95); hm_write(0x75, 0x00); // T2
+		hm_write(0x72,100); hm_write(0x76, 0x00); // T3
+		hm_write(0x73,105); hm_write(0x77, 0x00); // T4
+		break;
+
+	case FAN_CURVE_OPTION_PERFORMANCE:
+		// Aggressive response
+		hm_write(0x70, 40); hm_write(0x74, 0x40); // 25%
+		hm_write(0x71, 60); hm_write(0x75, 0x80); // 50%
+		hm_write(0x72, 75); hm_write(0x76, 0xC0); // 75%
+		hm_write(0x73, 85); hm_write(0x77, 0xFF); // 100%
+		break;
+
+	case FAN_CURVE_OPTION_SILENT:
+	default:
+		// Quiet, conservative curve
+		hm_write(0x70, 60); hm_write(0x74, 0x2A); // ~16%
+		hm_write(0x71, 75); hm_write(0x75, 0x50); // ~31%
+		hm_write(0x72, 85); hm_write(0x76, 0x80); // ~50%
+		hm_write(0x73, 95); hm_write(0x77, 0xC0); // ~75%
+		break;
+	}
+}
+
+void bootblock_mainboard_early_init(void)
+{
+	uint8_t fan_curve = get_fan_curve_option();
+	mainboard_configure_early_gpios();
+	superio_init();
+	hm_init(fan_curve);
+}

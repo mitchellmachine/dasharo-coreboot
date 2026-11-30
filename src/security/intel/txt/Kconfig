@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+config INTEL_TXT_LIB
+	bool
+	default n
+	help
+	  This option includes library functions related to the TXT
+	  operation which SoC would still like to access without enabling
+	  INTEL_TXT config.
+
+config INTEL_TXT
+	bool "Intel TXT support"
+	default n
+	select INTEL_ACM
+	select INTEL_TXT_LIB
+	select MRC_SETTINGS_PROTECT if CACHE_MRC_SETTINGS
+	select ENABLE_VMX if CPU_INTEL_COMMON
+	select AP_IN_SIPI_WAIT
+	select TPM_MEASURED_BOOT_INIT_BOOTBLOCK if TPM_MEASURED_BOOT
+	select TPM_STARTUP_IGNORE_POSTINIT
+	depends on TPM
+	depends on PLATFORM_HAS_DRAM_CLEAR
+	depends on (SOC_INTEL_COMMON_BLOCK_SA || HAVE_CF9_RESET)
+
+if INTEL_TXT
+
+config INTEL_TXT_DPR_SIZE
+	int
+	range 0 255
+	default 3
+	help
+	  Specify the size the DPR region needs to have. On at least Haswell,
+	  the MRC does not have an input to specify the size of DPR, so this
+	  field is only used to check if the programmed size is large enough.
+
+config INTEL_TXT_BDR_VERSION
+	int "BIOS Data Region version"
+	range 2 6
+	default 5 if TPM1
+	default 6 if TPM2
+	help
+	  Specify the TXT heap BIOS Data Region version. Sometimes when using
+	  an older Trusted Boot version, it may report unsupported BIOS Data
+	  Region version and refuse to set up the measured launch environment.
+	  Setting lower version may work around such issue. Allowed values
+	  currently range from 2 to 6.
+
+config INTEL_TXT_CLEAR_SECRETS_IN_ROMSTAGE
+	bool
+	help
+	  Invoke the BIOS ACM's Clear Secrets function from romstage, right
+	  after memory init, instead of from ramstage. Select this on
+	  platforms where memory init itself scrubs DRAM, for example by
+	  asking Intel FSP-M to do it with the CleanMemory UPD, rather than
+	  relying on the ramstage memory clearing code.
+
+	  This is not a matter of taste. GETSEC[ENTERACCS] requires INVD
+	  before entering the ACM for the Clear Secrets function, and INVD
+	  raises #GP(0) once firmware has set
+	  MSR_BIOS_DONE.ENABLE_IA_UNTRUSTED, which happens during FSP-S.
+	  Anything later than romstage therefore faults instead of clearing
+	  the flag. It also matches the CBnT specification, which has Startup
+	  BIOS scrub memory and then call this function.
+
+	  Note that the Clear Secrets function only exists on client platforms
+	  prior to Meteor Lake and on server platforms prior to Emerald
+	  Rapids. Do not select it elsewhere.
+
+config INTEL_TXT_TEST_BIOS_ACM_CALLING_CODE
+	bool "Test BIOS ACM calling code with NOP function"
+	help
+	  Run a NOP function of the BIOS ACM to check that the ACM calling code
+	  is functioning properly. Use in pre-production environments only!
+
+config INTEL_TXT_LOGGING
+	bool "Enable verbose logging"
+	help
+	  Print more TXT related debug output.
+	  Use in pre-production environments only!
+
+config INTEL_TXT_CBFS_BIOS_POLICY
+	string
+	default "txt_bios_policy.bin"
+
+config INTEL_TXT_HEAP_SIZE
+	hex
+	default 0xe0000
+	help
+	  This is the size that will be programmed in TXT_HEAP_SIZE.
+	  This is platform dependent.
+
+endif

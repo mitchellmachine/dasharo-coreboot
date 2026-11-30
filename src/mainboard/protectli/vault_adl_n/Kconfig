@@ -1,0 +1,108 @@
+if BOARD_PROTECTLI_VP32XX || BOARD_PROTECTLI_VP2430 || BOARD_PROTECTLI_VP2440 || BOARD_PROTECTLI_V2210
+
+config BOARD_SPECIFIC_OPTIONS
+	def_bool y
+	select AZALIA_USE_LEGACY_VERB_TABLE
+	select BOARD_ROMSIZE_KB_16384
+	select SOC_INTEL_ALDERLAKE_PCH_N
+	select SOC_INTEL_COMMON_BLOCK_HDA_VERB
+	select SOC_INTEL_COMMON_BLOCK_TCSS
+	select SUPERIO_ITE_IT8659E
+	select DRIVERS_UART_8250IO
+	select DRIVERS_I2C_GENERIC
+	select DRIVERS_INTEL_PMC
+	select FSP_TYPE_IOT
+	select HAVE_ACPI_RESUME if !BOARD_PROTECTLI_VP2440 && !BOARD_PROTECTLI_V2210
+	select SOC_INTEL_CSE_MAINBOARD_DESCRIPTOR_UPDATE if BOARD_PROTECTLI_V2210
+	select HAVE_ACPI_TABLES
+	select INTEL_GMA_HAVE_VBT
+	select MEMORY_MAPPED_TPM
+	select DRAM_SUPPORT_DDR5
+
+config MAINBOARD_DIR
+	default "protectli/vault_adl_n"
+
+config MAINBOARD_PART_NUMBER
+	default "VP32XX" if BOARD_PROTECTLI_VP32XX
+	default "VP2430" if BOARD_PROTECTLI_VP2430
+	default "VP2440" if BOARD_PROTECTLI_VP2440
+	default "V2210" if BOARD_PROTECTLI_V2210
+
+config VARIANT_DIR
+	default "vp32xx" if BOARD_PROTECTLI_VP32XX
+	default "vp2430" if BOARD_PROTECTLI_VP2430
+	default "vp2440" if BOARD_PROTECTLI_VP2440
+	default "v2210" if BOARD_PROTECTLI_V2210
+
+config MAINBOARD_VENDOR
+	default "Protectli"
+
+config MAINBOARD_FAMILY
+	default "Vault" if BOARD_PROTECTLI_V2210
+	default "Vault Pro"
+
+config DIMM_SPD_SIZE
+	default 1024
+
+config DIMM_MAX
+	default 2
+
+config UART_FOR_CONSOLE
+	default 0
+
+config USE_PM_ACPI_TIMER
+	default n
+
+config USE_LEGACY_8254_TIMER
+	default y
+
+config CBFS_SIZE
+	default 0xb00000
+
+config TPM_PIRQ
+	default 0x39	# GPP_E13_IRQ
+
+config INTEL_GMA_VBT_FILE
+	default "src/mainboard/\$(CONFIG_MAINBOARD_DIR)/data.vbt"
+
+config OVERRIDE_DEVICETREE
+	default "variants/\$(CONFIG_VARIANT_DIR)/overridetree.cb"
+
+config VBOOT
+	select GBB_FLAG_DISABLE_EC_SOFTWARE_SYNC
+	select GBB_FLAG_DISABLE_FWMP
+	select GBB_FLAG_DISABLE_LID_SHUTDOWN
+	select GBB_FLAG_DISABLE_PD_SOFTWARE_SYNC
+	select VBOOT_ALWAYS_ENABLE_DISPLAY
+	select VBOOT_NO_BOARD_SUPPORT
+	select HAS_RECOVERY_MRC_CACHE
+	select VBOOT_NO_TPM
+	select VBOOT_ENABLE_CBFS_FALLBACK
+	select VBOOT_CLEAR_RECOVERY_IN_RAMSTAGE
+
+config VBOOT_SLOTS_RW_A
+	default y if VBOOT
+
+config SOC_INTEL_CSE_SEND_EOP_EARLY
+	default n
+
+config FMDFILE
+	default "src/mainboard/\$(CONFIG_MAINBOARD_DIR)/vboot-rwa.fmd" if VBOOT && VBOOT_SLOTS_RW_A
+	default "src/mainboard/\$(CONFIG_MAINBOARD_DIR)/board.fmd"
+
+config BEEP_ON_BOOT
+	bool "Beep on successful boot"
+	default y
+	help
+	  Make the platform beep using the PC speaker in final coreboot phase.
+	  May serve as a useful indicator in headless mode that platform is
+	  properly booting.
+
+config ENABLE_EMMC
+	bool "Enable eMMC support"
+	default n if BOARD_PROTECTLI_V2210
+	default y
+	help
+	  Enable the eMMC storage controller
+
+endif
